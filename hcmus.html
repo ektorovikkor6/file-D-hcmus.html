@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công cụ Dự báo Điểm xét tuyển 2026</title>
+    <style>
+        :root {
+            --primary: #00d2ff;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f1f5f9;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background-color: var(--card);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            max-width: 500px;
+            width: 100%;
+        }
+        h2 { color: var(--primary); text-align: center; border-bottom: 2px solid #334155; padding-bottom: 10px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9em; color: #94a3b8; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(90deg, #00d2ff 0%, #3a7bd5 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+        }
+        button:hover { opacity: 0.9; transform: translateY(-2px); }
+        .result {
+            margin-top: 25px;
+            padding: 20px;
+            background: #0f172a;
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            display: none;
+        }
+        .result p { margin: 10px 0; font-size: 1.1em; }
+        .highlight { color: var(--primary); font-weight: bold; font-size: 1.3em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>DỰ BÁO XÉT TUYỂN 2026</h2>
+    
+    <div class="input-group">
+        <label>Tổng điểm 3 môn THPT (0 - 30):</label>
+        <input type="number" id="thpt" placeholder="Ví dụ: 25.5" step="0.1">
+    </div>
+
+    <div class="input-group">
+        <label>Điểm Đánh giá năng lực (ĐGNL):</label>
+        <input type="number" id="dgnl_raw" placeholder="Ví dụ: 850">
+    </div>
+
+    <div class="input-group">
+        <label>Điểm Max của đợt thi ĐGNL (thường là 1200):</label>
+        <input type="number" id="max_dgnl" value="1200">
+    </div>
+
+    <div class="input-group">
+        <label>Trung bình Học bạ 3 năm (0 - 30):</label>
+        <input type="number" id="hocba" placeholder="Ví dụ: 27.0" step="0.1">
+    </div>
+
+    <div class="input-group">
+        <label>Điểm cộng (Giải HSG, Chứng chỉ...):</label>
+        <input type="number" id="diemcong" value="0" step="0.1">
+    </div>
+
+    <div class="input-group">
+        <label>Mức ưu tiên KV/DT (Ví dụ KV1 là 0.75):</label>
+        <input type="number" id="uutien" value="0.75" step="0.25">
+    </div>
+
+    <button onclick="tinhDiem()">TÍNH ĐIỂM NGAY</button>
+
+    <div id="resultBox" class="result">
+        <p>Học lực tốt nhất: <span id="resHocluc"></span>/30</p>
+        <p>Điểm ưu tiên thực tế: <span id="resUutien"></span></p>
+        <p>Tổng điểm xét tuyển (30): <span id="resTong" class="highlight"></span></p>
+        <p>Quy đổi thang ĐHQG-HCM: <span id="resQuydoi" class="highlight"></span></p>
+    </div>
+</div>
+
+<script>
+function tinhDiem() {
+    // Lấy giá trị đầu vào
+    const thpt = parseFloat(document.getElementById('thpt').value) || 0;
+    const dgnl_raw = parseFloat(document.getElementById('dgnl_raw').value) || 0;
+    const max_dgnl = parseFloat(document.getElementById('max_dgnl').value) || 1200;
+    const hocba = parseFloat(document.getElementById('hocba').value) || 0;
+    const diemcong = parseFloat(document.getElementById('diemcong').value) || 0;
+    const muc_uutien = parseFloat(document.getElementById('uutien').value) || 0;
+
+    // Hệ số w (mặc định trung bình 0.8 và 0.2)
+    const w1 = 0.8, w2 = 0.2;
+
+    // 1. Quy đổi ĐGNL về thang 30
+    const dgnl_30 = (dgnl_raw / max_dgnl) * 30;
+
+    // 2. Tính điểm học lực (lấy max giữa THPT và ĐGNL)
+    const hl1 = (w1 * thpt) + (w2 * hocba);
+    const hl2 = (w1 * dgnl_30) + (w2 * hocba);
+    const diem_hoc_luc = Math.max(hl1, hl2);
+
+    // 3. Tính điểm ưu tiên (giảm dần nếu >= 22.5)
+    const tong_dat_duoc = diem_hoc_luc + diemcong;
+    let uutien_thuc_te = muc_uutien;
+    if (tong_dat_duoc >= 22.5) {
+        uutien_thuc_te = ((30 - tong_dat_duoc) / 7.5) * muc_uutien;
+    }
+    if (uutien_thuc_te < 0) uutien_thuc_te = 0;
+
+    // 4. Tổng kết
+    const tong_30 = diem_hoc_luc + diemcong + uutien_thuc_te;
+    const diem_1200 = (tong_30 / 30) * 1200;
+
+    // Hiển thị kết quả
+    document.getElementById('resHocluc').innerText = diem_hoc_luc.toFixed(2);
+    document.getElementById('resUutien').innerText = uutien_thuc_te.toFixed(2);
+    document.getElementById('resTong').innerText = tong_30.toFixed(2);
+    document.getElementById('resQuydoi').innerText = Math.round(diem_1200);
+    document.getElementById('resultBox').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
